@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.pyo
+*.log
+*.pid
+*.png
+*.jpg
+*.nii
+*.nii.gz
+results/
+predictions/
+saves/
+models/
+outputs/
+.DS_Store
