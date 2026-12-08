@@ -3,13 +3,11 @@ __pycache__/
 *.pyo
 *.log
 *.pid
-*.png
-*.jpg
 *.nii
 *.nii.gz
 results/
-predictions/
 saves/
 models/
 outputs/
 .DS_Store
+!holdout1600/**
