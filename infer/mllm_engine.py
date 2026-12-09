@@ -89,7 +89,7 @@ class MLLMEngine:
         print("[MLLMEngine] Model loaded successfully.")
 
     def init_session(self, system_prompt):
-        """初始化一个多轮对话会话"""
+        """Initialize a multi-turn conversation session."""
         self.system_prompt = system_prompt
         self.messages = []
         if system_prompt:
@@ -100,10 +100,10 @@ class MLLMEngine:
 
     def chat(self, user_prompt=None, image_path=None, is_first_turn=True, use_history=True):
         """
-        进行一轮对话。
-        如果是第一轮，传入 user_prompt 和 初始 image_path。
-        如果是后续轮次，仅传入更新后的 image_path（包含掩码），并将图片作为 observation 传入。
-        use_history: 是否使用历史对话（默认为 True）。如果为 False，则每轮仅保留 System Prompt 和当前的 User Prompt。
+        Run one conversation turn.
+        On Turn 1, pass user_prompt and the initial image_path.
+        On subsequent turns, pass only the updated image_path (with mask overlay) as an observation.
+        use_history: Whether to keep conversation history (default True). If False, keep only System Prompt + current User Prompt.
         """
         from qwen_vl_utils import process_vision_info
 
@@ -179,7 +179,7 @@ class MLLMEngine:
         return text
 
     def parse_output(self, text):
-        """解析模型输出中的 <think> 和 <action> 标签"""
+        """Parse <think> and <action> tags from the model output."""
         think_match = re.search(r"<think>(.*?)</think>", text, re.DOTALL)
         action_match = re.search(r"<action>(.*?)</action>", text, re.DOTALL)
 

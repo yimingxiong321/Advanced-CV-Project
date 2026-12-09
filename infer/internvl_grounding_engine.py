@@ -1,8 +1,8 @@
 """
 InternVL2.5-8B Grounding Engine
-用于 IBISAgent Turn-1 初始化：给定图像 + 文字描述，输出目标 bbox 中心点坐标。
+Used for Turn-1 initialization: given an image and text prompt, outputs the target bbox center.
 
-调用方式：
+Usage:
     engine = InternVLGroundingEngine("/path/to/internvl2_5-8b", device="cuda:1")
     center, bbox, raw = engine.localize(image_path, "the spleen")
     # center = (cx_norm, cy_norm), bbox = [x1, y1, x2, y2] (normalized 0~1)
@@ -16,16 +16,16 @@ import numpy as np
 from PIL import Image
 from transformers import AutoTokenizer, GenerationConfig
 
-# InternVL 用 CLIPImageProcessor 处理图像
+# InternVL image preprocessing parameters (matching official demo)
 from transformers import CLIPImageProcessor
 
-# 动态分辨率图像预处理参数（与官方 demo 一致）
+# Dynamic-resolution image preprocessing parameters (matching official demo)
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD  = (0.229, 0.224, 0.225)
 
 
 def _build_transform(input_size=448):
-    """构建 InternVL 官方的图像预处理 pipeline（torchvision）。"""
+    """Build the official InternVL image preprocessing pipeline (torchvision)."""
     import torchvision.transforms as T
     from torchvision.transforms.functional import InterpolationMode
     return T.Compose([
@@ -38,13 +38,13 @@ def _build_transform(input_size=448):
 
 def _dynamic_preprocess(image_pil, min_num=1, max_num=6, image_size=448, use_thumbnail=True):
     """
-    InternVL 动态分辨率预处理：将图像切分为多个 tile，
-    返回 (pixel_values tensor [N, 3, H, W], num_patches int)。
+    InternVL dynamic-resolution preprocessing: split the image into tiles,
+    returning (pixel_values tensor [N, 3, H, W], num_patches int).
     """
     orig_w, orig_h = image_pil.size
     aspect = orig_w / orig_h
 
-    # 枚举可能的 tile 排列，选择最接近原始宽高比的方案
+    # Enumerate candidate tile grids and pick the closest aspect ratio
     best_ratio = (1, 1)
     best_ratio_diff = float("inf")
     for n in range(min_num, max_num + 1):
@@ -80,13 +80,13 @@ def _dynamic_preprocess(image_pil, min_num=1, max_num=6, image_size=448, use_thu
 
 def _parse_bbox(text: str, image_size=None):
     """
-    从模型输出文本中解析 bbox。
-    支持以下格式：
+    Parse a bounding box from model output text.
+    Supports:
       - bbox: [x1, y1, x2, y2]
       - <box>(x1, y1, x2, y2)</box>
       - [x1, y1, x2, y2]
-      - 像素坐标（max > 1.5 时自动归一化）
-    返回归一化的 [x1, y1, x2, y2] 或 None。
+      - Pixel coordinates (auto-normalized when max > 1.5)
+    Returns normalized [x1, y1, x2, y2] or None.
     """
     patterns = [
         r'bbox[:\s]+\[?\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)',
@@ -98,15 +98,15 @@ def _parse_bbox(text: str, image_size=None):
         m = re.search(pat, text, re.IGNORECASE)
         if m:
             vals = [float(m.group(i)) for i in range(1, 5)]
-            # 像素坐标 → 归一化
+            # Pixel coordinates -> normalized
             if image_size is not None and max(vals) > 1.5:
                 W, H = image_size
                 vals = [vals[0] / W, vals[1] / H, vals[2] / W, vals[3] / H]
             elif max(vals) > 1.5:
-                # 无法归一化，跳过
+                # Cannot normalize, skip
                 continue
             vals = [max(0.0, min(1.0, v)) for v in vals]
-            # 检查 bbox 合法性（右下 > 左上）
+            # Validate bbox geometry (x2 > x1 and y2 > y1)
             if vals[2] > vals[0] and vals[3] > vals[1]:
                 return vals
     return None
@@ -133,21 +133,21 @@ STRICT_GROUNDING_PROMPT_TEMPLATE = (
 
 class InternVLGroundingEngine:
     """
-    基于 InternVL2.5-8B 的医学图像定位引擎。
-    仅用于 Turn-1 初始化，不参与后续精细化对话。
+    Medical image grounding engine based on InternVL2.5-8B.
+    Used only for Turn-1 initialization, not subsequent refinement turns.
     """
 
     def __init__(self, model_path: str, device: str = "cuda:0"):
         print(f"[InternVLGroundingEngine] Loading model from {model_path} ...")
 
-        # 加载 tokenizer（InternVL 使用 InternLM2 的 tokenizer）
+        # Load tokenizer (InternVL uses InternLM2 tokenizer)
         self.tokenizer = AutoTokenizer.from_pretrained(
             model_path,
             trust_remote_code=True,
             use_fast=False,
         )
 
-        # 加载模型（使用本地 trust_remote_code 加载 InternVLChatModel）
+        # Load model (InternVLChatModel with local trust_remote_code)
         from transformers import AutoModel
         self.model = AutoModel.from_pretrained(
             model_path,
@@ -169,21 +169,21 @@ class InternVLGroundingEngine:
     @torch.inference_mode()
     def localize(self, image_path: str, prompt: str):
         """
-        对单张图像做目标定位。
+        Ground target object on a single image.
 
         Args:
-            image_path: 图像文件路径
-            prompt:     目标描述，如 "the spleen"
+            image_path: Path to image file
+            prompt:     Target description, e.g. "the spleen"
 
         Returns:
-            center (tuple): (cx, cy) 归一化坐标
-            bbox   (list):  [x1, y1, x2, y2] 归一化坐标
-            raw    (str):   模型原始输出文本
+            center (tuple): Normalized (cx, cy) coordinates
+            bbox   (list):  Normalized [x1, y1, x2, y2] coordinates
+            raw    (str):   Raw model output text
         """
         image_pil = Image.open(image_path).convert("RGB")
         image_size = image_pil.size  # (W, H)
 
-        # 动态分辨率预处理
+        # Dynamic-resolution preprocessing
         pixel_values, num_patches = _dynamic_preprocess(image_pil)
         pixel_values = pixel_values.to(torch.bfloat16).to(self.device)
 
@@ -213,7 +213,7 @@ class InternVLGroundingEngine:
                 raw = retry_raw
                 bbox = retry_bbox
 
-        # 解析失败时回退到图像中央，避免 pipeline 中断
+        # Fallback to image center if parsing fails to avoid breaking the pipeline
         if bbox is None:
             print(f"  [InternVLGrounding] bbox parse failed, output: {raw[:200]}")
             bbox = [0.35, 0.35, 0.65, 0.65]

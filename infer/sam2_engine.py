@@ -47,14 +47,14 @@ class SAM2Engine:
         print("[SAM2Engine] Model loaded successfully.")
 
     def reset(self):
-        """重置状态，清空历史点击和掩码"""
+        """Reset state, clearing click history and masks."""
         self.click_history = []  
         self.previous_low_res_mask = None
         self.previous_scores = None
         self.image_size = None
 
     def set_image(self, image_pil: Image.Image):
-        """设置要处理的图像并计算特征"""
+        """Set the input image and compute image embeddings."""
         self.reset()
         self.image_size = image_pil.size  
         print(f"[SAM2Engine] Computing image embeddings (size: {self.image_size})...")
@@ -66,12 +66,12 @@ class SAM2Engine:
 
     def predict(self, point_coords, point_label):
         """
-        根据新的点击坐标和标签进行预测。
-        参数:
-            point_coords: (x, y) 相对坐标，范围在 [0.0, 1.0] 之间
-            point_label: 1 代表正样本，0 代表负样本
-        返回:
-            最佳的二维掩码数组 (H, W)
+        Predict a mask from a new click coordinate and label.
+        Args:
+            point_coords: Normalized (x, y) coordinates in [0.0, 1.0].
+            point_label: 1 for positive click, 0 for negative click.
+        Returns:
+            Best 2D binary mask array (H, W).
         """
         abs_x = int(point_coords[0] * self.image_size[0])
         abs_y = int(point_coords[1] * self.image_size[1])
@@ -104,8 +104,8 @@ class SAM2Engine:
 
     def predict_box(self, box_coords):
         """
-        使用归一化 bbox [x1, y1, x2, y2] 作为 SAM2 初始化 prompt。
-        返回最佳二维掩码数组 (H, W)。
+        Use a normalized bbox [x1, y1, x2, y2] as the initial SAM2 prompt.
+        Returns the best 2D binary mask array (H, W).
         """
         x1, y1, x2, y2 = box_coords
         width, height = self.image_size

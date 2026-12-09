@@ -52,8 +52,8 @@ class IBISAgentInference:
 
     def _perturb_coords(self, coords, image_size):
         """
-        对 (x, y) 归一化坐标施加随机偏移。
-        偏移量 = ±ratio * 图像尺寸（每张图独立随机方向）。
+        Apply a random offset to normalized (x, y) coordinates.
+        Offset = +/- ratio * image_size (independent random direction per image).
         """
         if self.init_point_offset_ratio <= 0:
             return coords
@@ -66,8 +66,8 @@ class IBISAgentInference:
 
     def _perturb_bbox(self, bbox, image_size):
         """
-        对 [x1, y1, x2, y2] 归一化 bbox 的左上/右下角各施加随机偏移。
-        偏移量 = ±ratio * 图像尺寸。
+        Apply random offsets to the top-left/bottom-right corners of normalized [x1, y1, x2, y2].
+        Offset = +/- ratio * image_size.
         """
         if self.init_bbox_offset_ratio <= 0:
             return bbox

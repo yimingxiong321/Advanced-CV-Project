@@ -2,12 +2,12 @@
 InternVL2.5-8B Grounding + Qwen2.5-VL Refinement + SAM2
 
 Pipeline:
-  Turn-1  : InternVL2.5-8B 做视觉定位 -> bbox 中心点 -> SAM2 生成初始 mask
-  Turn-2+ : Qwen2.5-VL 看 overlay 图做精细化（Positive/Negative/Terminate）
+  Turn-1  : InternVL2.5-8B visual grounding -> bbox center -> SAM2 initial mask
+  Turn-2+ : Qwen2.5-VL refinement on mask overlay (Positive/Negative/Terminate)
 
-支持两种运行模式：
-  --mode failed : 只跑 IoU=0 的失败样本（对比实验）
-  --mode full   : 跑完整测试集
+Supported modes:
+  --mode failed : Run only IoU=0 failed samples (ablation)
+  --mode full   : Run full test set
 """
 
 import argparse
@@ -25,7 +25,7 @@ from metrics import get_metrics
 
 
 # ─────────────────────────────────────────────
-# 数据加载
+# Data loading
 # ─────────────────────────────────────────────
 
 def load_failed_samples(results_json_path, test_json_path, data_root, max_samples=-1):
@@ -93,15 +93,15 @@ def load_full_samples(test_json_path, data_root, max_samples=-1):
 
 
 # ─────────────────────────────────────────────
-# 单样本推理
+# Single-sample inference
 # ─────────────────────────────────────────────
 
 def run_single_internvl_init(inferencer, image_path, prompt, init_point,
                               output_dir=None, save_intermediate=False,
                               gt_mask_pil=None):
     """
-    Turn-1: 用外部 init_point（来自 InternVL）做初始正点击
-    Turn-2+: Qwen2.5-VL 驱动精细化
+    Turn-1: Initial positive click from external init_point (InternVL)
+    Turn-2+: Qwen2.5-VL iterative refinement
     """
     original_image = Image.open(image_path).convert("RGB")
     inferencer.sam2.set_image(original_image)
@@ -211,16 +211,16 @@ def main():
         description="InternVL2.5 grounding init + Qwen2.5-VL refinement + SAM2"
     )
     parser.add_argument("--mode", choices=["failed", "full"], default="failed",
-                        help="failed=只跑IoU=0样本; full=跑完整测试集")
+                        help="failed=run only IoU=0 samples; full=run full test set")
     parser.add_argument("--results_json", default=None,
-                        help="原始 results.json 路径（mode=failed 时必填）")
+                        help="Path to baseline results.json (required when mode=failed)")
     parser.add_argument("--test_json",    required=True)
     parser.add_argument("--data_root",    required=True,
-                        help="数据集根目录（含 images/ 和 masks/ 子目录）")
+                        help="Dataset root directory (containing images/ and masks/)")
     parser.add_argument("--mllm_path",    required=True,
-                        help="Qwen2.5-VL 权重路径（精细化用）")
+                        help="Path to Qwen2.5-VL weights (for refinement)")
     parser.add_argument("--internvl_path", required=True,
-                        help="InternVL2.5-8B 权重路径（Turn-1 定位用）")
+                        help="Path to InternVL2.5-8B weights (for Turn-1 grounding)")
     parser.add_argument("--sam2_path",    required=True)
     parser.add_argument("--output_dir",   default="./results_internvl_init")
     parser.add_argument("--max_samples",  type=int, default=-1)
