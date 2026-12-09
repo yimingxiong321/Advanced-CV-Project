@@ -51,8 +51,9 @@ print(f"Median IoU:  {statistics.median(ious) * 100:.2f}%")
 ### Prerequisites
 1. Install Python dependencies (`infer/requirements.txt`), plus `vllm`, `transformers`, `qwen-vl-utils`, and `sam2` / `MedSAM2`.
 2. Obtain the required model weights:
-   - **VLM**: `Qwen3.5-VL-9B` base model + MedSegAgent LoRA adapter.
-   - **Segmenter**: `MedSAM2_latest.pt` (kept frozen during inference).
+   - **MedSegAgent LoRA Adapter (included)**: `weights/medsegagent_lora/` (`adapter_model.safetensors`, `adapter_config.json`, `tokenizer.json`, `chat_template.jinja`).
+   - **Base VLM**: `Qwen/Qwen3.5-VL-9B` (download from Hugging Face / ModelScope).
+   - **Segmenter**: `MedSAM2_latest.pt` (download from the official `wanglab/MedSAM2` repository on Hugging Face, kept frozen during inference).
 
 ### Step 1: Start the vLLM Server
 Update the model and LoRA adapter paths in `infer/holdout_eval/server_body.sh` and `infer/holdout_eval/launch_server.sh`, then launch the OpenAI-compatible vLLM server (using `infer/holdout_eval/chat_template.jinja` with thinking disabled):
