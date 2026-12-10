@@ -6,7 +6,6 @@ This repository contains the inference codebase, the 1,600-image in-domain evalu
 
 ## 1. Datasets & Evaluation Split
 
-- **Full Source Dataset (UniBiomed)**: [`https://huggingface.co/datasets/Luffy503/UniBiomed`](https://huggingface.co/datasets/Luffy503/UniBiomed) (multi-modality medical image segmentation benchmark across 9 imaging modalities; partial download helper available at [`infer/download_dataset.sh`](infer/download_dataset.sh)).
 - **In-Domain Evaluation Dataset (Included)**: [`holdout1600/`](holdout1600/) — 1,600 evaluation image–mask pairs (1,565 unique images across 9 modalities) with all training pairs removed.
 
 ---
