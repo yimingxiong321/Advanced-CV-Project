@@ -4,7 +4,14 @@ This repository contains the inference codebase, the 1,600-image in-domain evalu
 
 ---
 
-## 1. Quick Start: Inspect Pre-Computed Results (No GPU / Re-Run Required)
+## 1. Datasets & Evaluation Split
+
+- **Full Source Dataset (UniBiomed)**: [`https://huggingface.co/datasets/Luffy503/UniBiomed`](https://huggingface.co/datasets/Luffy503/UniBiomed) (multi-modality medical image segmentation benchmark across 9 imaging modalities; partial download helper available at [`infer/download_dataset.sh`](infer/download_dataset.sh)).
+- **In-Domain Evaluation Dataset (Included)**: [`holdout1600/`](holdout1600/) — 1,600 evaluation image–mask pairs (1,565 unique images across 9 modalities) with all training pairs removed.
+
+---
+
+## 2. Quick Start: Inspect Pre-Computed Results (No GPU / Re-Run Required)
 
 All raw inference outputs, per-turn click coordinates, chain-of-thought rationales (`<think>` + `<action>`), predicted masks, and per-sample Dice/IoU scores are **already included** in [`holdout1600/`](holdout1600/). You do **not** need to re-run inference to obtain or verify our raw results:
 
@@ -33,7 +40,7 @@ print(f"Median IoU:  {statistics.median(ious) * 100:.2f}%")
 
 ---
 
-## 2. Repository Structure
+## 3. Repository Structure
 
 - `infer/inference_core.py` — Core multi-turn point-and-stop inference loop and 40% green mask overlay renderer.
 - `infer/mllm_engine.py` — Vision-language model client (vLLM OpenAI-compatible chat completions API).
@@ -46,14 +53,14 @@ print(f"Median IoU:  {statistics.median(ious) * 100:.2f}%")
 
 ---
 
-## 3. Reproducing Inference from Scratch
+## 4. Reproducing Inference from Scratch
 
 ### Prerequisites
 1. Install Python dependencies (`infer/requirements.txt`), plus `vllm`, `transformers`, `qwen-vl-utils`, and `sam2` / `MedSAM2`.
 2. Obtain the required model weights:
    - **MedSegAgent LoRA Adapter (included)**: `weights/medsegagent_lora/` (`adapter_model.safetensors`, `adapter_config.json`, `tokenizer.json`, `chat_template.jinja`).
-   - **Base VLM**: `Qwen/Qwen3.5-VL-9B` (download from Hugging Face / ModelScope).
-   - **Segmenter**: `MedSAM2_latest.pt` (download from the official `wanglab/MedSAM2` repository on Hugging Face, kept frozen during inference).
+   - **Base VLM**: [`Qwen/Qwen3.5-VL-9B`](https://huggingface.co/Qwen/Qwen3.5-VL-9B) (download from Hugging Face / ModelScope).
+   - **Segmenter**: [`wanglab/MedSAM2`](https://huggingface.co/wanglab/MedSAM2) (`MedSAM2_latest.pt`, download from Hugging Face).
 
 ### Step 1: Start the vLLM Server
 Update the model and LoRA adapter paths in `infer/holdout_eval/server_body.sh` and `infer/holdout_eval/launch_server.sh`, then launch the OpenAI-compatible vLLM server (using `infer/holdout_eval/chat_template.jinja` with thinking disabled):
